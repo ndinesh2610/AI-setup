@@ -36,10 +36,23 @@ def test_request_id_is_returned_and_reused():
     assert response.headers["X-Request-ID"] == "abc-123"
 
 
-def test_ask_without_sources_says_i_dont_know():
+def test_ask_without_sources_says_i_dont_know(monkeypatch):
+    from app.models.schemas import AskResponse
+    from app.services import answering
+
+    monkeypatch.setattr(
+        answering,
+        "answer_question",
+        lambda question, user: AskResponse(
+            answer="I don't know based on the available sources.",
+            citations=[],
+        ),
+    )
+
     response = client.post("/ask", json={"question": "What is the loan limit?"})
     assert response.status_code == 200
     assert response.json()["answer"].startswith("I don't know")
+    assert response.json()["citations"] == []
 
 
 def test_ask_empty_question_is_rejected_with_422():

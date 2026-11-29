@@ -47,11 +47,15 @@ def answer_question(
     settings = get_settings()
 
     with psycopg.connect(
-        host=settings.postgres_host,
-        port=settings.postgres_port,
-        dbname=settings.postgres_db,
-        user=settings.postgres_user,
-        password=settings.postgres_password.get_secret_value(),
+        host=settings.rag_postgres_host,
+        port=settings.rag_postgres_port,
+        dbname=settings.rag_postgres_db,
+        user=settings.rag_postgres_user,
+        password=(
+            settings.rag_postgres_password.get_secret_value()
+            if settings.rag_postgres_password is not None
+            else settings.postgres_password.get_secret_value()
+        ),
         connect_timeout=5,
     ) as connection:
         documents = retrieve_documents(

@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     postgres_user: str = "app_user"
     postgres_password: SecretStr  # SecretStr hides the value if printed (CFG-09)
 
+    # --- RAG document database (separate from authentication)
+    rag_postgres_host: str = "localhost"
+    rag_postgres_port: int = 5432
+    rag_postgres_db: str = "example"
+    rag_postgres_user: str = "app_user"
+    rag_postgres_password: SecretStr | None = None
+
     # --- language model (provider-agnostic: switch provider by changing these three)
     llm_base_url: str
     llm_model: str

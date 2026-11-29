@@ -38,6 +38,11 @@ def setup_dependencies(monkeypatch, documents):
         postgres_db="test_db",
         postgres_user="test_user",
         postgres_password=SecretStr("test_password"),
+        rag_postgres_host="rag-db",
+        rag_postgres_port=5432,
+        rag_postgres_db="rag_test_db",
+        rag_postgres_user="rag_test_user",
+        rag_postgres_password=SecretStr("rag_test_password"),
         context_token_budget=2000,
     )
 
@@ -97,3 +102,23 @@ def test_answer_question_without_documents_returns_safe_fallback(monkeypatch):
     assert result.answer == "I don't know based on the available sources."
     assert result.citations == []
     assert clients == []
+
+
+def test_answering_uses_separate_rag_database(monkeypatch):
+    captured = {}
+
+    def fake_connect(**kwargs):
+        captured.update(kwargs)
+        return FakeConnection()
+
+    setup_dependencies(monkeypatch, [])
+    monkeypatch.setattr(answering.psycopg, "connect", fake_connect)
+
+    user = AuthenticatedUser(tenant_id="company_a", roles=["employee"])
+    answering.answer_question("What documents are available?", user)
+
+    assert captured["host"] == "rag-db"
+    assert captured["port"] == 5432
+    assert captured["dbname"] == "rag_test_db"
+    assert captured["user"] == "rag_test_user"
+    assert captured["password"] == SecretStr("rag_test_password").get_secret_value()

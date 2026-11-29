@@ -50,15 +50,22 @@ class LLMClient:
         max_tokens: int = 1024,
     ) -> str:
         """Send a prompt with configurable generation parameters."""
+        payload = {
+            "model": self.settings.llm_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "seed": seed,
+            "max_tokens": max_tokens,
+        }
+
+        if self.settings.llm_base_url.startswith(
+            ("http://172.18.0.1:11434/", "http://localhost:11434/")
+        ):
+            payload["think"] = False
+
         response = self.client.post(
             "chat/completions",
-            json={
-                "model": self.settings.llm_model,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": temperature,
-                "seed": seed,
-                "max_tokens": max_tokens,
-            },
+            json=payload,
         )
 
         response.raise_for_status()
