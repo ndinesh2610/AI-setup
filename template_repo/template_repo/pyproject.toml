@@ -36,6 +36,10 @@ dependencies = [
     "sentence-transformers>=6.2.0",
     "psycopg[binary]>=3.3.8",
     "tiktoken>=0.14.0",
+    "pyjwt[crypto]>=2.15.1",
+    "argon2-cffi>=25.1.0",
+    "email-validator>=2.4.0",
+    "torch==2.15.0+cpu",
 ]
 
 [dependency-groups]
@@ -76,3 +80,12 @@ typeCheckingMode = "standard"   # move to "strict" once the team is comfortable
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
+
+# Use CPU-only PyTorch to avoid NVIDIA CUDA dependencies.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

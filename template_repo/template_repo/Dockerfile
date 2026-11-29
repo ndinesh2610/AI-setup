@@ -35,6 +35,10 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e
 # Run as a normal user with a fixed ID, never as root (CTR-02).
 RUN useradd --create-home --uid 1000 --shell /bin/sh appuser
 
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Bring the installed libraries from stage 1.
@@ -45,6 +49,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 # Copy the application code and give it to the normal user.
 COPY --chown=appuser:appuser app/ ./app/
+COPY --chown=appuser:appuser prompts/ ./prompts/
 
 USER appuser
 EXPOSE 8000

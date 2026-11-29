@@ -9,7 +9,9 @@
 #            Keep the release tag as a comment so humans can read it.
 #   images:  the Gitleaks release tag and its image digest, pinned like every other image (CTR-03).
 name: ci
-on: [pull_request]
+on:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read            # least privilege for the token the workflow receives
@@ -17,14 +19,47 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: ci_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_user -d ci_test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: template_repo/template_repo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2    # v10.3.3
+      - name: Initialize CI database
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} \
+            psql -v ON_ERROR_STOP=1 -U ci_user -d ci_test_db \
+            < sql/ci_documents.sql
       - run: uv sync --locked            # install exactly what uv.lock says
-      - run: uv run ruff format --check  # formatting
-      - run: uv run ruff check           # lint
-      - run: uv run pyright              # types
-      - run: uv run pytest               # tests
+      - run: uv run ruff format --check app/ tests/  # formatting
+      - run: uv run ruff check app/ tests/           # lint
+      - run: uv run pyright app/              # types
+      - name: Run tests with CI configuration
+        env:
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: ci_test_db
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci-test-password
+          LLM_BASE_URL: http://127.0.0.1:11434/v1
+          LLM_MODEL: ci-test-model
+          LLM_API_KEY: ci-test-key
+          JWT_SECRET_KEY: ci-test-jwt-secret-not-for-production-123456
+        run: uv run pytest               # tests
       - run: uv run bandit -r app        # risky code patterns
       - run: uv run pip-audit            # known vulnerable dependencies
 
@@ -47,4 +82,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # release tag of this commit
-      - run: docker build --tag "fde-service:${{ github.sha }}" .
+      - run: docker build --tag "fde-service:${{ github.sha }}" ./template_repo/template_repo

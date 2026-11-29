@@ -22,8 +22,10 @@ def test_docs_enabled_only_in_development():
 
 
 def test_required_settings_reject_missing_values():
+    from unittest.mock import patch
+
     import pytest
     from pydantic import ValidationError
 
-    with pytest.raises(ValidationError):
+    with patch.dict("os.environ", {}, clear=True), pytest.raises(ValidationError):
         Settings(_env_file=None)

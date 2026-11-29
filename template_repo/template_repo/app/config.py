@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     app_environment: str = "development"  # development | production
     app_base_path: str = ""  # set when the app sits behind a proxy prefix (ARC-12)
     app_timezone: str = "UTC"
+    cors_allowed_origins: list[str] = []
+    max_request_bytes: int = 5 * 1024 * 1024
 
     # --- database (a least-privilege role, not the admin: DB-02)
     postgres_host: str = "localhost"
@@ -36,6 +38,10 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr
     llm_timeout_seconds: float = 30.0
     context_token_budget: int = 2000
+    jwt_secret_key: SecretStr
+    jwt_issuer: str = "fde-service"
+    jwt_audience: str = "fde-n8n"
+    jwt_algorithm: str = "HS256"
 
     @property
     def docs_enabled(self) -> bool:
@@ -46,4 +52,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Build the settings once and reuse them."""
-    return Settings()
+    return Settings()  # pyright: ignore[reportCallIssue]
