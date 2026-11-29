@@ -23,6 +23,17 @@ def get_embedder() -> SentenceTransformer:
     return SentenceTransformer("all-MiniLM-L6-v2")
 
 
+class SentenceTransformerEmbedder:
+    """Adapt SentenceTransformer to the retrieval interface."""
+
+    def __init__(self, model: SentenceTransformer) -> None:
+        self.model = model
+
+    def encode(self, question: str) -> list[float]:
+        embedding = self.model.encode(question)
+        return embedding.tolist()
+
+
 def count_tokens(text: str) -> int:
     """Count tokens using the cl100k_base tokenizer."""
     return len(tiktoken.get_encoding("cl100k_base").encode(text))
@@ -47,7 +58,7 @@ def answer_question(
             question,
             user,
             connection=connection,
-            embedder=get_embedder(),
+            embedder=SentenceTransformerEmbedder(get_embedder()),
         )
 
     if not documents:

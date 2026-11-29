@@ -1,0 +1,83 @@
+name: fde-day18
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    env_file:
+      - .env.day18
+    volumes:
+      - day18_db_data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 1g
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fde-service:day18
+    restart: unless-stopped
+    env_file:
+      - app.day18.env
+    ports:
+      - "127.0.0.1:8081:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  langgraph:
+    build:
+      context: ./day12_resources/langgraph_lab
+      dockerfile: Dockerfile
+    image: langgraph-agent:day18
+    restart: unless-stopped
+    env_file:
+      - agent.day18.env
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8443:443"
+    volumes:
+      - ./Caddyfile.day18:/etc/caddy/Caddyfile:ro
+      - day18_caddy_data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+    mem_limit: 256m
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  day18_db_data:
+  day18_caddy_data:

@@ -25,3 +25,8 @@ uploads/
 
 # Private uploaded files
 data/private_uploads/
+
+# Day 18 deployment secrets
+app.day18.env
+.env.day18
+agent.day18.env

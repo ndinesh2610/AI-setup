@@ -52,4 +52,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Build the settings once and reuse them."""
-    return Settings()
+    return Settings()  # pyright: ignore[reportCallIssue]
